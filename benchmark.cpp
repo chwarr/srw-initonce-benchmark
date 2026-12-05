@@ -1,7 +1,4 @@
-﻿// benchmark.cpp : Defines the entry point for the application.
-//
-
-#include "benchmark.h"
+﻿#define PICOBENCH_IMPLEMENT_WITH_MAIN
 
 #include <windows.h>
 #include <picobench/picobench.hpp>
@@ -9,19 +6,25 @@
 
 #include <stdio.h>
 
-int main()
+static void io_via_callback(picobench::state& s)
 {
     wil::unique_threadpool_work w{
         CreateThreadpoolWork(
             [](PTP_CALLBACK_INSTANCE, PVOID, PTP_WORK)
             {
-                fprintf(stdout, "Callback!\n");
+                fprintf(stdout, ".");
             },
             nullptr,
-            nullptr)};
+            nullptr) };
 
-    SubmitThreadpoolWork(w.get());
-    system("PAUSE");
+    fprintf(stdout, "\n");
 
-    return 0;
+    for (picobench::iterate _ : s)
+    {
+        SubmitThreadpoolWork(w.get());
+    }
+
+    fprintf(stdout, "\n");
 }
+
+PICOBENCH(io_via_callback);

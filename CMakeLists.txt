@@ -22,7 +22,7 @@ set(WIL_BUILD_TESTS OFF CACHE BOOL "Sets option to build the unit tests")
 add_subdirectory(third_party/wil SYSTEM)
 
 # The benchmark executable
-add_executable (benchmark "benchmark.cpp" "benchmark.h")
+add_executable (benchmark "benchmark.cpp" )
 target_compile_definitions(benchmark PRIVATE NOMINMAX WIN32_LEAN_AND_MEAN)
 target_link_libraries(benchmark picobench::picobench WIL::WIL)
 
