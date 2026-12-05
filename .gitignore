@@ -6,5 +6,6 @@
 \#*\#
 
 # VS
+/out/
 .vs/
 .vscode/
