@@ -1,0 +1,6 @@
+[submodule "picobench"]
+	path = third_party/picobench
+	url = https://github.com/iboB/picobench/
+[submodule "wil"]
+	path = third_party/wil
+	url = https://github.com/microsoft/wil.git

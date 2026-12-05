@@ -1,5 +1,8 @@
 * text=auto
 
+# Git gets cranky if these files are CRLF
+.gitmodules text eol=lf
+
 # These Windows files need to always be CRLF
 
 *.cmd text eol=crlf
