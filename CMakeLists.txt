@@ -1,7 +1,7 @@
-﻿# CMakeList.txt : CMake project for benchmark, include source and define
-# project specific logic here.
-#
-cmake_minimum_required (VERSION 3.8)
+﻿cmake_minimum_required (VERSION 3.31)
+
+set(CMAKE_CXX_STANDARD 20)
+set(CMAKE_CXX_STANDARD_REQUIRED ON)
 
 # Enable Hot Reload for MSVC compilers if supported.
 if (POLICY CMP0141)
@@ -11,11 +11,18 @@ endif()
 
 project ("benchmark")
 
-# Add source to this project's executable.
+# Add third party libraries
+
+add_subdirectory(third_party/picobench SYSTEM)
+
+# WIL's CMakeLists.txt isn't friendly to just using it as an INTERFACE
+# library, so turn off things that we don't need.
+set(WIL_BUILD_PACKAGING OFF CACHE BOOL "Sets option to build the packaging")
+set(WIL_BUILD_TESTS OFF CACHE BOOL "Sets option to build the unit tests")
+add_subdirectory(third_party/wil SYSTEM)
+
+# The benchmark executable
 add_executable (benchmark "benchmark.cpp" "benchmark.h")
+target_compile_definitions(benchmark PRIVATE NOMINMAX WIN32_LEAN_AND_MEAN)
+target_link_libraries(benchmark picobench::picobench WIL::WIL)
 
-if (CMAKE_VERSION VERSION_GREATER 3.12)
-  set_property(TARGET benchmark PROPERTY CXX_STANDARD 20)
-endif()
-
-# TODO: Add tests and install targets if needed.
