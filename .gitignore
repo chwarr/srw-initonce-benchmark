@@ -1,0 +1,10 @@
+# CMake in-tree build directory
+/build/
+
+# Emacs
+*~
+\#*\#
+
+# VS
+.vs/
+.vscode/

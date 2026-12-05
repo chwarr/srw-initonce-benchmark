@@ -1,0 +1,7 @@
+* text=auto
+
+# These Windows files need to always be CRLF
+
+*.cmd text eol=crlf
+*.DotSettings text eol=crlf
+*.sln text eol=crlf
