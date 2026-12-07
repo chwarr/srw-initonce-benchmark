@@ -1,4 +1,22 @@
-﻿#include <windows.h>
+﻿// Authored by G. Christopher Warrington, 2026
+//
+// This code is released to the public domain.
+// 
+// If that is not possible in your jurisdiction, you may use this code under
+// the CC0 1.0 Universal Deed
+// <https://creativecommons.org/publicdomain/zero/1.0/>.
+// 
+// THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS
+// OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF
+// MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN
+// NO EVENT SHALL THE AUTHORS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+// LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING
+// FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
+// DEALINGS IN THE SOFTWARE.
+//
+// SPDX-License-Identifier: CC-PDM-1.0
+
+#include <windows.h>
 #include <picobench/picobench.hpp>
 #include <wil/resource.h>
 #include <wil/win32_helpers.h>
