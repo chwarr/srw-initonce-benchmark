@@ -23,6 +23,5 @@ add_subdirectory(third_party/wil SYSTEM)
 
 # The benchmark executable
 add_executable (benchmark "benchmark.cpp" )
-target_compile_definitions(benchmark PRIVATE NOMINMAX WIN32_LEAN_AND_MEAN)
+target_compile_definitions(benchmark PRIVATE NOMINMAX PICOBENCH_IMPLEMENT WIN32_LEAN_AND_MEAN)
 target_link_libraries(benchmark picobench::picobench WIL::WIL)
-
