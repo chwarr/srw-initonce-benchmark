@@ -22,7 +22,7 @@ The following cases are tests:
    test.
 1. Clone this repo recursively.
    ```
-   git clone --recursive URL-FOR-THIS-REPO
+   git clone --recursive https://github.com/chwarr/srw-initonce-benchmark.git
    ```
 1. Create the CMake build tree. This uses Ninja as the generator. Adjust as
    you want:
