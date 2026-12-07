@@ -3,7 +3,10 @@
 #include <wil/resource.h>
 #include <wil/win32_helpers.h>
 
+#include <array>
+#include <latch>
 #include <stdio.h>
+#include <thread>
 
 struct SRWHolder
 {
@@ -31,7 +34,7 @@ struct SRWHolder
         auto readGuard = lock.lock_shared();
         if (!work)
         {
-            readGuard.release();
+            readGuard.reset();
             auto writeGuard = lock.lock_exclusive();
 
             if (!work)
@@ -86,7 +89,7 @@ static void srwlock_noncontended_upgrade_alwaysDoesWork(picobench::state& s)
     for (picobench::iterate _ : s)
     {
         SRWHolder h{};
-        h.ensure_init_exclusive();
+        h.ensure_init_upgrade();
     }
 }
 
@@ -99,10 +102,149 @@ static void initonce_noncontented_alwaysDoesWork(picobench::state& s)
     }
 }
 
-PICOBENCH_SUITE("Non-contended, does work");
+PICOBENCH_SUITE("Non-contended, always does work");
 PICOBENCH(srwlock_noncontended_exclusive_alwaysDoesWork).baseline();
 PICOBENCH(srwlock_noncontended_upgrade_alwaysDoesWork);
 PICOBENCH(initonce_noncontented_alwaysDoesWork);
+
+static void srwlock_noncontended_exclusive_doesWorkOnce(picobench::state& s)
+{
+    SRWHolder h{};
+
+    for (picobench::iterate _ : s)
+    {
+        h.ensure_init_exclusive();
+    }
+}
+
+static void srwlock_noncontended_upgrade_doesWorkOnce(picobench::state& s)
+{
+    SRWHolder h{};
+
+    for (picobench::iterate _ : s)
+    {
+        h.ensure_init_upgrade();
+    }
+}
+
+static void initonce_noncontented_doesWorkOnce(picobench::state& s)
+{
+    IOHolder h{};
+
+    for (picobench::iterate _ : s)
+    {
+        h.ensure_init();
+    }
+}
+
+PICOBENCH_SUITE("Non-contended, does work once");
+PICOBENCH(srwlock_noncontended_exclusive_doesWorkOnce).baseline();
+PICOBENCH(srwlock_noncontended_upgrade_doesWorkOnce);
+PICOBENCH(initonce_noncontented_doesWorkOnce);
+
+template<size_t NumThreads, typename ThingToHold, typename Body>
+static void contended_helper(picobench::state& s, Body&& body)
+{
+    ThingToHold h{};
+
+    std::latch start{ NumThreads + 1 };
+    std::latch stop{ NumThreads + 1 };
+
+    std::array<std::thread, NumThreads> threads;
+    for (size_t i = 0; i < NumThreads; ++i)
+    {
+        threads[i] = std::thread{ [&s, &body, &h, &start, &stop]()
+        {
+            start.arrive_and_wait();
+
+            for (size_t iter = 0; iter < s.iterations(); ++iter)
+            {
+                body(h);
+            }
+
+            stop.count_down();
+        } };
+    }
+
+    start.arrive_and_wait(); // wait for all the threads to get started
+    s.start_timer();
+    stop.arrive_and_wait(); // wait for all the therads to do their work
+    s.stop_timer();
+
+    for (std::thread& t : threads)
+    {
+        t.join();
+    }
+}
+
+template<size_t NumThreads>
+static void srwlock_contended_exclusive(picobench::state& s)
+{
+    contended_helper<NumThreads, SRWHolder>(s, [](SRWHolder& holder)
+    {
+        holder.ensure_init_exclusive();
+    });
+}
+
+template<size_t NumThreads>
+static void srwlock_contended_upgrade(picobench::state& s)
+{
+    contended_helper<NumThreads, SRWHolder>(s, [](SRWHolder& holder)
+    {
+        holder.ensure_init_upgrade();
+    });
+}
+
+template<size_t NumThreads>
+static void initonce_contented(picobench::state& s)
+{
+    contended_helper<NumThreads, IOHolder>(s, [](IOHolder& holder)
+    {
+        holder.ensure_init();
+    });
+
+    IOHolder h{};
+}
+
+static void srwlock_contended_exclusive_2(picobench::state& s)
+{
+    srwlock_contended_exclusive<2>(s);
+}
+
+static void srwlock_contended_upgrade_2(picobench::state& s)
+{
+    srwlock_contended_upgrade<2>(s);
+}
+
+static void initonce_contented_2(picobench::state& s)
+{
+    initonce_contented<2>(s);
+}
+
+PICOBENCH_SUITE("Contended-2");
+PICOBENCH(srwlock_contended_exclusive_2).baseline();
+PICOBENCH(srwlock_contended_upgrade_2);
+PICOBENCH(initonce_contented_2);
+
+static void srwlock_contended_exclusive_4(picobench::state& s)
+{
+    srwlock_contended_exclusive<4>(s);
+}
+
+static void srwlock_contended_upgrade_4(picobench::state& s)
+{
+    srwlock_contended_upgrade<4>(s);
+}
+
+static void initonce_contented_4(picobench::state& s)
+{
+    initonce_contented<4>(s);
+}
+
+PICOBENCH_SUITE("Contended-4");
+PICOBENCH(srwlock_contended_exclusive_4).baseline();
+PICOBENCH(srwlock_contended_upgrade_4);
+PICOBENCH(initonce_contented_4);
 
 int main(int argc, const char* argv[])
 {
