@@ -144,7 +144,7 @@ struct IOHolder
                     nullptr,
                     nullptr));
 
-            return S_OK;
+            return work ? S_OK : E_OUTOFMEMORY;
         });
     }
 };
