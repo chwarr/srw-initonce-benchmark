@@ -22,6 +22,7 @@
 #include <wil/win32_helpers.h>
 
 #include <array>
+#include <atomic>
 #include <latch>
 #include <stdio.h>
 #include <thread>
@@ -94,6 +95,37 @@ struct SRWHolder
     }
 };
 
+struct AtomicHolder
+{
+    std::atomic<void*> work{ nullptr };
+
+    ~AtomicHolder()
+    {
+        wil::unique_threadpool_work ownedWork{
+            static_cast<PTP_WORK>(work.load(std::memory_order_relaxed)) };
+    }
+
+    void ensure_init()
+    {
+        if (!work.load(std::memory_order_acquire))
+        {
+            wil::unique_threadpool_work newWork{ CreateThreadpoolWork(
+                [](PTP_CALLBACK_INSTANCE, PVOID, PTP_WORK)
+                {
+                    fprintf(stdout, ".");
+                },
+                nullptr,
+                nullptr) };
+
+            void* expected = nullptr;
+            if (work.compare_exchange_strong(expected, newWork.get(), std::memory_order_acq_rel))
+            {
+                newWork.release();
+            }
+        }
+    }
+};
+
 struct IOHolder
 {
     INIT_ONCE init_once{ INIT_ONCE_STATIC_INIT };
@@ -153,11 +185,21 @@ static void initonce_noncontented_alwaysDoesWork(picobench::state& s)
     }
 }
 
+static void atomic_noncontended_racy_alwaysDoesWork(picobench::state& s)
+{
+    for (picobench::iterate _ : s)
+    {
+        AtomicHolder h{};
+        h.ensure_init();
+    }
+}
+
 PICOBENCH_SUITE("Non-contended, always does work");
 PICOBENCH(srwlock_noncontended_exclusive_alwaysDoesWork).baseline();
 PICOBENCH(srwlock_noncontended_upgrade_alwaysDoesWork);
 PICOBENCH(srwlock_noncontended_racy_alwaysDoesWork);
 PICOBENCH(initonce_noncontented_alwaysDoesWork);
+PICOBENCH(atomic_noncontended_racy_alwaysDoesWork);
 
 static void srwlock_noncontended_exclusive_doesWorkOnce(picobench::state& s)
 {
@@ -199,11 +241,22 @@ static void initonce_noncontented_doesWorkOnce(picobench::state& s)
     }
 }
 
+static void atomic_noncontended_racy_doesWorkOnce(picobench::state& s)
+{
+    AtomicHolder h{};
+
+    for (picobench::iterate _ : s)
+    {
+        h.ensure_init();
+    }
+}
+
 PICOBENCH_SUITE("Non-contended, does work once");
 PICOBENCH(srwlock_noncontended_exclusive_doesWorkOnce).baseline();
 PICOBENCH(srwlock_noncontended_upgrade_doesWorkOnce);
 PICOBENCH(srwlock_noncontended_racy_doesWorkOnce);
 PICOBENCH(initonce_noncontented_doesWorkOnce);
+PICOBENCH(atomic_noncontended_racy_doesWorkOnce);
 
 template<size_t NumThreads, typename ThingToHold, typename Body>
 static void contended_helper(picobench::state& s, Body&& body)
@@ -278,6 +331,15 @@ static void initonce_contented(picobench::state& s)
     IOHolder h{};
 }
 
+template<size_t NumThreads>
+static void atomic_contended_racy(picobench::state& s)
+{
+    contended_helper<NumThreads, AtomicHolder>(s, [](AtomicHolder& holder)
+    {
+        holder.ensure_init();
+    });
+}
+
 static void srwlock_contended_exclusive_2(picobench::state& s)
 {
     srwlock_contended_exclusive<2>(s);
@@ -298,11 +360,17 @@ static void initonce_contented_2(picobench::state& s)
     initonce_contented<2>(s);
 }
 
+static void atomic_contended_racy_2(picobench::state& s)
+{
+    atomic_contended_racy<2>(s);
+}
+
 PICOBENCH_SUITE("Contended-2");
 PICOBENCH(srwlock_contended_exclusive_2).baseline();
 PICOBENCH(srwlock_contended_upgrade_2);
 PICOBENCH(srwlock_contended_racy_2);
 PICOBENCH(initonce_contented_2);
+PICOBENCH(atomic_contended_racy_2);
 
 static void srwlock_contended_exclusive_4(picobench::state& s)
 {
@@ -324,11 +392,17 @@ static void initonce_contented_4(picobench::state& s)
     initonce_contented<4>(s);
 }
 
+static void atomic_contended_racy_4(picobench::state& s)
+{
+    atomic_contended_racy<4>(s);
+}
+
 PICOBENCH_SUITE("Contended-4");
 PICOBENCH(srwlock_contended_exclusive_4).baseline();
 PICOBENCH(srwlock_contended_upgrade_4);
 PICOBENCH(srwlock_contended_racy_4);
 PICOBENCH(initonce_contented_4);
+PICOBENCH(atomic_contended_racy_4);
 
 int main(int argc, const char* argv[])
 {
