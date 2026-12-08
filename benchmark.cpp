@@ -23,6 +23,7 @@
 
 #include <array>
 #include <atomic>
+#include <barrier>
 #include <latch>
 #include <stdio.h>
 #include <thread>
@@ -263,7 +264,10 @@ static void contended_helper(picobench::state& s, Body&& body)
 {
     ThingToHold h{};
 
-    std::latch start{ NumThreads + 1 };
+    std::barrier start{ NumThreads + 1, [&s]() noexcept
+    {
+        s.start_timer();
+    } };
     std::latch stop{ NumThreads + 1 };
 
     std::array<std::thread, NumThreads> threads;
@@ -283,7 +287,6 @@ static void contended_helper(picobench::state& s, Body&& body)
     }
 
     start.arrive_and_wait(); // wait for all the threads to get started
-    s.start_timer();
     stop.arrive_and_wait(); // wait for all the therads to do their work
     s.stop_timer();
 
