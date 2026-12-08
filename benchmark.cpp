@@ -407,6 +407,38 @@ PICOBENCH(srwlock_contended_racy_4);
 PICOBENCH(initonce_contented_4);
 PICOBENCH(atomic_contended_racy_4);
 
+static void srwlock_contended_exclusive_18(picobench::state& s)
+{
+    srwlock_contended_exclusive<18>(s);
+}
+
+static void srwlock_contended_upgrade_18(picobench::state& s)
+{
+    srwlock_contended_upgrade<18>(s);
+}
+
+static void srwlock_contended_racy_18(picobench::state& s)
+{
+    srwlock_contended_racy<18>(s);
+}
+
+static void initonce_contented_18(picobench::state& s)
+{
+    initonce_contented<18>(s);
+}
+
+static void atomic_contended_racy_18(picobench::state& s)
+{
+    atomic_contended_racy<18>(s);
+}
+
+PICOBENCH_SUITE("Contended-18");
+PICOBENCH(srwlock_contended_exclusive_18).baseline();
+PICOBENCH(srwlock_contended_upgrade_18);
+PICOBENCH(srwlock_contended_racy_18);
+PICOBENCH(initonce_contented_18);
+PICOBENCH(atomic_contended_racy_18);
+
 int main(int argc, const char* argv[])
 {
     picobench::runner r;
