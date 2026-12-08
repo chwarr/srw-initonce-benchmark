@@ -259,6 +259,68 @@ PICOBENCH(srwlock_noncontended_racy_doesWorkOnce);
 PICOBENCH(initonce_noncontented_doesWorkOnce);
 PICOBENCH(atomic_noncontended_racy_doesWorkOnce);
 
+static void srwlock_noncontended_exclusive_alreadyInitialized(picobench::state& s)
+{
+    SRWHolder h{};
+    h.ensure_init_exclusive();
+
+    for (picobench::iterate _ : s)
+    {
+        h.ensure_init_exclusive();
+    }
+}
+
+static void srwlock_noncontended_upgrade_alreadyInitialized(picobench::state& s)
+{
+    SRWHolder h{};
+    h.ensure_init_upgrade();
+
+    for (picobench::iterate _ : s)
+    {
+        h.ensure_init_upgrade();
+    }
+}
+
+static void srwlock_noncontended_racy_alreadyInitialized(picobench::state& s)
+{
+    SRWHolder h{};
+    h.ensure_init_racy();
+
+    for (picobench::iterate _ : s)
+    {
+        h.ensure_init_racy();
+    }
+}
+
+static void initonce_noncontented_alreadyInitialized(picobench::state& s)
+{
+    IOHolder h{};
+    h.ensure_init();
+
+    for (picobench::iterate _ : s)
+    {
+        h.ensure_init();
+    }
+}
+
+static void atomic_noncontended_racy_alreadyInitialized(picobench::state& s)
+{
+    AtomicHolder h{};
+    h.ensure_init();
+
+    for (picobench::iterate _ : s)
+    {
+        h.ensure_init();
+    }
+}
+
+PICOBENCH_SUITE("Non-contended, already initialized");
+PICOBENCH(srwlock_noncontended_exclusive_alreadyInitialized).baseline();
+PICOBENCH(srwlock_noncontended_upgrade_alreadyInitialized);
+PICOBENCH(srwlock_noncontended_racy_alreadyInitialized);
+PICOBENCH(initonce_noncontented_alreadyInitialized);
+PICOBENCH(atomic_noncontended_racy_alreadyInitialized);
+
 template<size_t NumThreads, typename ThingToHold, typename Body>
 static void contended_helper(picobench::state& s, Body&& body)
 {

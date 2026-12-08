@@ -5,6 +5,7 @@ The following cases are tests:
 
 * Non-contended, initialization always happens
 * Non-contended, initialization happens once
+* Non-contended, already initialized before timing starts
 * Contended by multiple threads, initialization happens once
   * 2- and 4-way contention
   
